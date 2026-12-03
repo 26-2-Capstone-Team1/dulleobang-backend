@@ -5,11 +5,12 @@ import com.dulleobang.common.idempotency.StoredResponse;
 import com.dulleobang.common.json.*;
 import com.dulleobang.furniture.mapper.FurnitureMapper;
 import com.dulleobang.furniture.repository.FurnitureRepository;
+import com.dulleobang.furniture.service.FurnitureModelStorage;
 import com.dulleobang.furniture.service.FurnitureQueryService;
 import com.dulleobang.sam3d.dto.Sam3dModel;
 import com.dulleobang.sam3d.repository.Sam3dRepository;
-import com.dulleobang.sam3d.validation.BoxMesh;
 import com.dulleobang.space.repository.SpaceResultRepository;
+import com.dulleobang.space.validation.BoxMesh;
 import com.dulleobang.upload.service.SignedUrlService;
 import com.fasterxml.jackson.databind.JsonNode;
 import java.time.Clock;
@@ -22,7 +23,7 @@ public class Sam3dPublisher {
   private final FurnitureRepository furniture;
   private final FurnitureQueryService query;
   private final Sam3dRepository imports;
-  private final Sam3dAssetService assets;
+  private final FurnitureModelStorage assets;
   private final SpaceResultRepository models;
   private final SignedUrlService metadata;
   private final Clock clock;
@@ -31,7 +32,7 @@ public class Sam3dPublisher {
       FurnitureRepository furniture,
       FurnitureQueryService query,
       Sam3dRepository imports,
-      Sam3dAssetService assets,
+      FurnitureModelStorage assets,
       SpaceResultRepository models,
       SignedUrlService metadata,
       Clock clock) {

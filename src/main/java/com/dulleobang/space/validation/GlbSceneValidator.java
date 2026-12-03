@@ -16,9 +16,13 @@ final class GlbSceneValidator {
 
   GlbSceneValidator(
       JsonNode doc, GlbAccessorReader accessors, boolean collision, JsonNode expected) {
+    this(doc, collision, new GlbBoundsValidator(accessors, expected));
+  }
+
+  GlbSceneValidator(JsonNode doc, boolean collision, GlbBoundsValidator bounds) {
     this.doc = doc;
     this.collision = collision;
-    this.bounds = new GlbBoundsValidator(accessors, expected);
+    this.bounds = bounds;
   }
 
   Set<String> validate() {

@@ -25,6 +25,7 @@ public final class MobileSpaceMapper {
     if (bundle.has("meshSource")) {
       result.put("roomGeometry", meshSource.path("roomGeometry"));
       result.put("glass", meshSource.path("glass"));
+      if (meshSource.has("mirrors")) result.put("mirrors", meshSource.get("mirrors"));
     }
     if (space) {
       putAssetUri(result, "meshUri", meshSource.path("roomAsset"));

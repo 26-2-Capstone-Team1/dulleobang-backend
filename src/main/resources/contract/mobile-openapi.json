@@ -1971,6 +1971,74 @@
         }
       }
     },
+    "/api/furniture/object-imports": {
+      "post": {
+        "operationId": "importSpaceObjects",
+        "summary": "Import personal objects from a listing you own into your furniture.",
+        "description": "All items must exist in the current space and be removable and classified as PERSONAL. Imports are atomic and repeated imports reuse the existing live furniture.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ObjectImportRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "All requested objects are in the user’s furniture."
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "413": {
+            "$ref": "#/components/responses/Error413"
+          },
+          "415": {
+            "$ref": "#/components/responses/Error415"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error422"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error429"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error503"
+          }
+        }
+      }
+    },
     "/api/furniture/from-catalog": {
       "post": {
         "operationId": "createFurnitureFromCatalog",
@@ -16127,6 +16195,13 @@
       "MobileSpace": {
         "type": "object",
         "properties": {
+          "mirrors": {
+            "type": "array",
+            "maxItems": 200,
+            "items": {
+              "$ref": "#/components/schemas/MirrorPlane"
+            }
+          },
           "spaceVersion": {
             "type": "integer"
           },
@@ -16184,6 +16259,13 @@
       "MobileRoomState": {
         "type": "object",
         "properties": {
+          "mirrors": {
+            "type": "array",
+            "maxItems": 200,
+            "items": {
+              "$ref": "#/components/schemas/MirrorPlane"
+            }
+          },
           "roomStateId": {
             "type": "string"
           },
@@ -16867,6 +16949,155 @@
             },
             "maintenanceFee": 7
           }
+        ]
+      },
+      "ObjectImportRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "listingId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "objects": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 500,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "objectId": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "name": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 80
+                },
+                "category": {
+                  "type": "string",
+                  "enum": [
+                    "BED",
+                    "SOFA",
+                    "DESK",
+                    "TABLE",
+                    "CHAIR",
+                    "WARDROBE",
+                    "SHELF",
+                    "REFRIGERATOR",
+                    "WASHING_MACHINE",
+                    "AIR_CONDITIONER",
+                    "TV",
+                    "OTHER",
+                    "bed",
+                    "desk",
+                    "sofa",
+                    "closet",
+                    "storage",
+                    "chair",
+                    "other"
+                  ],
+                  "description": ""
+                }
+              },
+              "required": [
+                "objectId",
+                "name",
+                "category"
+              ]
+            }
+          }
+        },
+        "required": [
+          "listingId",
+          "objects"
+        ]
+      },
+      "MirrorPlane": {
+        "type": "object",
+        "additionalProperties": false,
+        "description": "Mirror plane in the room mesh coordinate system (ARKit world, Y up, lengths in metres).",
+        "properties": {
+          "center": {
+            "oneOf": [
+              {
+                "type": "array",
+                "minItems": 3,
+                "maxItems": 3,
+                "items": {
+                  "type": "number"
+                }
+              },
+              {
+                "$ref": "#/components/schemas/Vector3"
+              }
+            ]
+          },
+          "normal": {
+            "oneOf": [
+              {
+                "type": "array",
+                "minItems": 3,
+                "maxItems": 3,
+                "items": {
+                  "type": "number"
+                }
+              },
+              {
+                "$ref": "#/components/schemas/Vector3"
+              }
+            ]
+          },
+          "u": {
+            "oneOf": [
+              {
+                "type": "array",
+                "minItems": 3,
+                "maxItems": 3,
+                "items": {
+                  "type": "number"
+                }
+              },
+              {
+                "$ref": "#/components/schemas/Vector3"
+              }
+            ]
+          },
+          "v": {
+            "oneOf": [
+              {
+                "type": "array",
+                "minItems": 3,
+                "maxItems": 3,
+                "items": {
+                  "type": "number"
+                }
+              },
+              {
+                "$ref": "#/components/schemas/Vector3"
+              }
+            ]
+          },
+          "width": {
+            "type": "number",
+            "exclusiveMinimum": 0,
+            "maximum": 1000
+          },
+          "height": {
+            "type": "number",
+            "exclusiveMinimum": 0,
+            "maximum": 1000
+          }
+        },
+        "required": [
+          "center",
+          "normal",
+          "u",
+          "v",
+          "width",
+          "height"
         ]
       },
       "AppFurniturePatch": {

@@ -61,6 +61,23 @@ Windows에서는 `gradlew.bat bootJar --no-daemon`을 실행합니다. 생성된
 
 방의 시각화 GLB는 기존 이미지당 4천만 화소 한도에 더해 8192×8192 이하 텍스처를 허용합니다. 가구와 충돌 파일의 텍스처 한도는 기존과 같습니다.
 
+> `GET /api/listings/{id}/space` 응답에는 거울이 있는 경우 `mirrors` 배열을 포함합니다. 각 거울의 `center`, `normal`, `u`, `v`는 방 메시와 같은 ARKit Y-up 좌표계의 벡터이고, `width`와 `height`는 미터입니다. 방 결과의 `meshSource.mirrors`를 응답에 사용합니다. 워커는 앱용 `space.json`에 포함된 `mirrors` 또는 거기에 명시된 상대 경로 `mirrorUri`에서 이 값을 읽습니다.
+
+## 매물의 개인 가구 가져오기
+
+`POST /api/furniture/object-imports`에 `Idempotency-Key`와 아래 JSON을 보냅니다. 성공하면 `204 No Content`를 반환합니다.
+
+```json
+{
+  "listingId": "00000000-0000-4000-8000-000000000001",
+  "objects": [{"objectId": "00000000-0000-4000-8000-000000000002", "name": "의자", "category": "chair"}]
+}
+```
+
+본인 매물의 현재 공간에서 개인 가구(`PERSONAL`)로 분류된 이동 가능한 물체를 가져올 수 있습니다. 요청의 물체가 모두 유효할 때만 저장합니다. 같은 매물과 물체를 다시 보내면 기존 가구를 사용합니다. 내 가구에서 그 항목을 삭제한 뒤에는 다시 가져올 수 있습니다.
+
+별도 가구 GLB가 있으면 등록된 치수에 맞는 바닥 중심 모델로 변환합니다. 가구 GLB가 없는 물체의 모델과 가져온 가구의 충돌 파일은 치수 상자를 사용합니다. 내 가구에서 조회하는 모델은 다른 방 배치에도 사용할 수 있습니다.
+
 ## IKEA 가구 카탈로그
 
 백엔드 JAR를 빌드한 뒤, 서버와 같은 DB 설정·서명 키·`V2_DATA_DIR`를 사용하는 환경에서 가져옵니다. 가져오기 명령만 Python 3.10 이상과 `app/requirements.txt`의 `google-cloud-storage`를 사용합니다. Google Cloud 기본 사용자 인증 정보(ADC)로 버킷을 읽으므로 실행 서비스 계정에 대상 버킷의 **Storage Object Viewer**(`roles/storage.objectViewer`) 권한이 필요합니다.

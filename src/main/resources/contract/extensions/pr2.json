@@ -1,6 +1,7 @@
 {
   "description": "PR #2 mesh compatibility. Existing mobile routes and fields are retained; POINT_CLOUD_PLY_V1 uses pointsUri.",
   "components": {"schemas": {
+    "MirrorPlane": {"type":"object","additionalProperties":false,"description":"Mirror plane in the room mesh coordinate system (ARKit world, Y up, lengths in metres).","properties":{"center":{"oneOf":[{"type":"array","minItems":3,"maxItems":3,"items":{"type":"number"}},{"$ref":"#/components/schemas/Vector3"}]},"normal":{"oneOf":[{"type":"array","minItems":3,"maxItems":3,"items":{"type":"number"}},{"$ref":"#/components/schemas/Vector3"}]},"u":{"oneOf":[{"type":"array","minItems":3,"maxItems":3,"items":{"type":"number"}},{"$ref":"#/components/schemas/Vector3"}]},"v":{"oneOf":[{"type":"array","minItems":3,"maxItems":3,"items":{"type":"number"}},{"$ref":"#/components/schemas/Vector3"}]},"width":{"type":"number","exclusiveMinimum":0,"maximum":1000},"height":{"type":"number","exclusiveMinimum":0,"maximum":1000}},"required":["center","normal","u","v","width","height"]},
     "Pr2MeshSource": {
       "type":"object", "additionalProperties":false,
       "properties": {
@@ -14,6 +15,7 @@
           "required":["objectId","asset"]
         }},
         "roomGeometry":{"type":"object"},
+        "mirrors":{"type":"array","maxItems":200,"items":{"$ref":"#/components/schemas/MirrorPlane"}},
         "glass":{"type":"array","maxItems":200,"items":{"type":"object"}}
       },
       "required":["roomAsset","roomCollisionAsset","objectAssets","roomGeometry","glass"]

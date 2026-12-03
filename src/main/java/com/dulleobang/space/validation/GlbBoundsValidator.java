@@ -9,18 +9,28 @@ import com.fasterxml.jackson.databind.JsonNode;
 final class GlbBoundsValidator {
   private final GlbAccessorReader accessors;
   private final JsonNode expected;
+  private final boolean collect;
   private final double[] minimum = {
     Double.POSITIVE_INFINITY, Double.POSITIVE_INFINITY, Double.POSITIVE_INFINITY
   };
   private final double[] maximum = {-Double.MAX_VALUE, -Double.MAX_VALUE, -Double.MAX_VALUE};
 
   GlbBoundsValidator(GlbAccessorReader accessors, JsonNode expected) {
+    this(accessors, expected, expected != null);
+  }
+
+  GlbBoundsValidator(GlbAccessorReader accessors) {
+    this(accessors, null, true);
+  }
+
+  private GlbBoundsValidator(GlbAccessorReader accessors, JsonNode expected, boolean collect) {
     this.accessors = accessors;
     this.expected = expected;
+    this.collect = collect;
   }
 
   void include(JsonNode mesh, double[] matrix) {
-    if (expected == null) return;
+    if (!collect) return;
     for (var primitive : mesh.path("primitives"))
       accessors.positions(
           accessors.get(primitive.path("attributes").path("POSITION")),
@@ -37,14 +47,26 @@ final class GlbBoundsValidator {
     }
   }
 
-  void validate() {
-    if (expected == null) return;
+  double minimum(int axis) {
+    return minimum[axis];
+  }
+
+  double maximum(int axis) {
+    return maximum[axis];
+  }
+
+  boolean matches(JsonNode box) {
     for (int index = 0; index < 3; index++) {
-      String axis = new String[] {"x", "y", "z"}[index];
+      String axis = String.valueOf("xyz".charAt(index));
       if (!Double.isFinite(minimum[index])
-          || Math.abs(minimum[index] - expected.path("min").path(axis).asDouble()) > .001
-          || Math.abs(maximum[index] - expected.path("max").path(axis).asDouble()) > .001)
-        throw new ApiException(422, "MODEL_GEOMETRY_DIMENSION_MISMATCH");
+          || Math.abs(minimum[index] - box.path("min").path(axis).asDouble()) > .001
+          || Math.abs(maximum[index] - box.path("max").path(axis).asDouble()) > .001) return false;
     }
+    return true;
+  }
+
+  void validate() {
+    if (expected != null && !matches(expected))
+      throw new ApiException(422, "MODEL_GEOMETRY_DIMENSION_MISMATCH");
   }
 }

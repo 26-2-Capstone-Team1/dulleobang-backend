@@ -18,6 +18,20 @@ def read_export(folder):
     return space
 
 
+def export_mirrors(folder, space):
+    if "mirrors" in space:
+        planes = space["mirrors"]
+    elif space.get("mirrorUri"):
+        path = local_file(folder, space["mirrorUri"])
+        planes = json.loads(path.read_text(encoding="utf-8"))
+    else:
+        return None
+    if isinstance(planes, dict):
+        planes = planes.get("mirrors", [planes])
+    fields = ("center", "normal", "u", "v", "width", "height")
+    return [{key: plane[key] for key in fields} for plane in planes]
+
+
 def convert_export(folder, output):
     folder, output = Path(folder).resolve(), Path(output).resolve()
     output.mkdir(parents=True, exist_ok=True)
@@ -29,6 +43,9 @@ def convert_export(folder, output):
     collision_room = local_file(folder, space["collisionGeometryUri"])
     object_files = object_sources(folder, space, objects)
     bundle = build_bundle(space, dims, geometry, objects, warnings, object_files)
+    mirrors = export_mirrors(folder, space)
+    if mirrors is not None:
+        bundle["meshSource"]["mirrors"] = mirrors
     files = output_files(output, bundle, room, collision_room, object_files)
     return write_result(output, {"type": "ROOM_RECONSTRUCTION", "bundle": bundle}, files)
 

@@ -41,6 +41,26 @@ class PublicApiContractTest(unittest.TestCase):
                         policy.keys(), spec["components"]["securitySchemes"].keys()
                     )
 
+    def test_scene_object_import_and_mirrors_match_the_app(self):
+        spec = read_contract("mobile-openapi.json")
+        operation = spec["paths"]["/api/furniture/object-imports"]["post"]
+        self.assertIn("204", operation["responses"])
+        schemas = spec["components"]["schemas"]
+        request = schemas["ObjectImportRequest"]
+        self.assertEqual(set(request["required"]), {"listingId", "objects"})
+        self.assertEqual(
+            set(request["properties"]["objects"]["items"]["required"]),
+            {"objectId", "name", "category"},
+        )
+        mesh = read_contract("extensions/pr2.json")["components"]["schemas"]
+        self.assertEqual(mesh["MirrorPlane"], schemas["MirrorPlane"])
+        for name in ("MobileSpace", "MobileRoomState"):
+            self.assertEqual(
+                schemas[name]["properties"]["mirrors"],
+                mesh["Pr2MeshSource"]["properties"]["mirrors"],
+            )
+            self.assertNotIn("mirrors", schemas[name]["required"])
+
     def test_capture_and_agent_share_the_public_path_by_media_type(self):
         paths = read_contract("mobile-openapi.json")["paths"]
         for path in ("/api/listings/{listingId}/captures", "/api/furniture/{furnitureId}/captures"):

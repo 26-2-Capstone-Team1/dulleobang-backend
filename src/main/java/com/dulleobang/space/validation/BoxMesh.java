@@ -1,10 +1,9 @@
-package com.dulleobang.sam3d.validation;
+package com.dulleobang.space.validation;
 
 import com.dulleobang.common.json.StrictJson;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import java.nio.*;
-import java.nio.charset.StandardCharsets;
 
 /** Conservative collision approximation, not an AI-reconstructed collision surface. */
 public final class BoxMesh {
@@ -24,7 +23,8 @@ public final class BoxMesh {
     var binary = ByteBuffer.allocate(168).order(ByteOrder.LITTLE_ENDIAN);
     for (float value : vertices) binary.putFloat(value);
     for (int value : indices) binary.putShort((short) value);
-    return encode(document(w, h, d), binary.array());
+    var document = document(w, h, d);
+    return new GlbDocument(document, ByteBuffer.wrap(binary.array())).encode(document);
   }
 
   private static ObjectNode document(float w, float h, float d) {
@@ -58,20 +58,5 @@ public final class BoxMesh {
         .put("count", 36)
         .put("type", "SCALAR");
     return doc;
-  }
-
-  private static byte[] encode(ObjectNode document, byte[] binary) {
-    byte[] json = StrictJson.stringify(document).getBytes(StandardCharsets.UTF_8);
-    int size = (json.length + 3) / 4 * 4;
-    var result = ByteBuffer.allocate(28 + size + binary.length).order(ByteOrder.LITTLE_ENDIAN);
-    result
-        .putInt(0x46546c67)
-        .putInt(2)
-        .putInt(result.capacity())
-        .putInt(size)
-        .putInt(0x4e4f534a)
-        .put(json);
-    while (result.position() < 20 + size) result.put((byte) 32);
-    return result.putInt(binary.length).putInt(0x004e4942).put(binary).array();
   }
 }

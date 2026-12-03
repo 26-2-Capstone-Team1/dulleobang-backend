@@ -1,6 +1,7 @@
-package com.dulleobang.sam3d.service;
+package com.dulleobang.furniture.service;
 
 import com.dulleobang.common.crypto.Hashes;
+import com.dulleobang.common.exception.ApiException;
 import com.dulleobang.infrastructure.storage.AssetStorage;
 import com.dulleobang.upload.domain.AssetFile;
 import com.dulleobang.upload.repository.UploadRepository;
@@ -11,15 +12,29 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.*;
 
 @Service
-public class Sam3dAssetService {
+public class FurnitureModelStorage {
   private final UploadRepository repository;
   private final AssetStorage storage;
   private final Clock clock;
 
-  public Sam3dAssetService(UploadRepository repository, AssetStorage storage, Clock clock) {
+  public FurnitureModelStorage(UploadRepository repository, AssetStorage storage, Clock clock) {
     this.repository = repository;
     this.storage = storage;
     this.clock = clock;
+  }
+
+  public byte[] readListingModel(UUID listing, UUID assetId) {
+    var file =
+        repository
+            .asset(assetId, false)
+            .orElseThrow(() -> new ApiException(422, "INVALID_ARTIFACT"));
+    if (!file.targetType().equals("LISTING")
+        || !file.targetId().equals(listing)
+        || !file.role().equals("SOURCE_MESH")
+        || !file.format().equals("GLB_V2")
+        || !file.stored()
+        || !file.verified()) throw new ApiException(422, "INVALID_ARTIFACT");
+    return storage.read(file.sha256(), file.byteSize());
   }
 
   @Transactional(propagation = Propagation.MANDATORY)

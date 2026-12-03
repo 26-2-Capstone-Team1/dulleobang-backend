@@ -15,6 +15,7 @@ final class MeshRemovalPolicy {
     require(sameAsset(before.path("roomCollisionAsset"), after.path("roomCollisionAsset")));
     require(before.path("roomGeometry").equals(after.path("roomGeometry")));
     require(before.path("glass").equals(after.path("glass")));
+    require(before.path("mirrors").equals(after.path("mirrors")));
     var expected = new HashMap<String, JsonNode>();
     for (var entry : before.path("objectAssets"))
       if (!removed.contains(entry.path("objectId").asText()))

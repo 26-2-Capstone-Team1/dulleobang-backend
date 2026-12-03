@@ -14,7 +14,7 @@ import zipfile
 
 import httpx
 
-from ai_worker import engine, furniture, runner
+from ai_worker import engine, furniture, pr2, runner
 from ai_worker.client import WorkerClient
 from ai_worker.execution import run_engine
 from ai_worker.failures import InvalidArtifact, InvalidEngineData, failure_for
@@ -27,6 +27,24 @@ ASSIGNMENT = {"jobId": JOB_ID, "type": JOB_TYPE, "attemptNo": 1, "leaseToken": "
 
 
 class WorkerFailureTest(unittest.TestCase):
+    def test_room_export_reads_optional_mirror_sidecar(self):
+        plane = {
+            "center": [0, 1, 0],
+            "normal": [1, 0, 0],
+            "u": [0, 0, 1],
+            "v": [0, 1, 0],
+            "width": 1.0,
+            "height": 1.5,
+        }
+        with TemporaryDirectory() as directory:
+            folder = Path(directory)
+            (folder / "mirror.json").write_text(
+                json.dumps({"mirrors": [{**plane, "photos": 9}]}), encoding="utf-8"
+            )
+            self.assertIsNone(pr2.export_mirrors(folder, {}))
+            self.assertEqual(pr2.export_mirrors(folder, {"mirrors": [plane]}), [plane])
+            self.assertEqual(pr2.export_mirrors(folder, {"mirrorUri": "mirror.json"}), [plane])
+
     def reject_completion(self, status, body, fail_status=200):
         calls = []
 

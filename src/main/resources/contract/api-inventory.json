@@ -11,6 +11,12 @@
   },
   "routes": [
     {
+      "method": "POST",
+      "path": "/api/furniture/object-imports",
+      "audience": "mobile",
+      "operationId": "importSpaceObjects"
+    },
+    {
       "method": "GET",
       "path": "/health/live",
       "audience": "health",
