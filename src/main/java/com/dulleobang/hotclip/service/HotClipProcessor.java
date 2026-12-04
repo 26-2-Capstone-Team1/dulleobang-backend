@@ -1,9 +1,13 @@
 package com.dulleobang.hotclip.service;
 
+import com.dulleobang.capture.domain.CaptureRecord;
 import com.dulleobang.capture.repository.CaptureRepository;
+import com.dulleobang.common.exception.ApiException;
 import com.dulleobang.hotclip.repository.HotClipRepository;
+import com.dulleobang.infrastructure.capture.CaptureMovieReader;
 import java.io.IOException;
 import java.nio.file.Files;
+import java.nio.file.Path;
 import java.time.Clock;
 import java.util.ArrayList;
 import java.util.List;
@@ -51,7 +55,7 @@ public class HotClipProcessor {
       if (capture == null) return;
       var clips = selection.select(input.read(capture.session()));
       if (clips.isEmpty()) jobs.finish(claim, "NOT_AVAILABLE", clock.instant());
-      else render(claim, clips);
+      else render(claim, capture, clips);
     } catch (IOException | RuntimeException ex) {
       log.warn(
           "Hot clip processing failed for capture {}, attempt {}",
@@ -63,13 +67,15 @@ public class HotClipProcessor {
     }
   }
 
-  private void render(HotClipRepository.Claim claim, List<HotClipSelection.Window> clips)
+  private void render(
+      HotClipRepository.Claim claim, CaptureRecord capture, List<HotClipSelection.Window> clips)
       throws IOException {
     var directory = Files.createTempDirectory("dulleobang-hotclip-");
     try {
+      var movie = readMovie(capture, directory);
       var videos = new ArrayList<HotClipPublisher.Rendered>();
       for (var clip : clips) {
-        var video = encoder.encode(clip, directory, videos.size());
+        var video = encode(clip, directory, videos.size(), movie);
         videos.add(new HotClipPublisher.Rendered(video, clip.startOffsetMs(), clip.fps()));
       }
       publisher.publish(claim, videos);
@@ -80,5 +86,29 @@ public class HotClipProcessor {
         log.warn("Temporary hot clip directory could not be removed", ex);
       }
     }
+  }
+
+  private CaptureMovieReader.Movie readMovie(CaptureRecord capture, Path directory) {
+    try {
+      return input.movie(capture, directory);
+    } catch (IOException | ApiException ex) {
+      log.warn("Capture movie unavailable for capture {}", capture.id(), ex);
+      return null;
+    }
+  }
+
+  private Path encode(
+      HotClipSelection.Window clip, Path directory, int rank, CaptureMovieReader.Movie movie)
+      throws IOException {
+    long endUs = clip.startUs() + HotClipSelection.DURATION_MS * 1_000L;
+    if (movie != null && movie.covers(clip.startUs(), endUs)) {
+      try {
+        return encoder.encodeMovie(clip, directory, rank, movie);
+      } catch (IOException ex) {
+        if (Thread.currentThread().isInterrupted()) throw ex;
+        log.warn("Falling back to capture photos for hot clip {}", rank, ex);
+      }
+    }
+    return encoder.encode(clip, directory, rank);
   }
 }
