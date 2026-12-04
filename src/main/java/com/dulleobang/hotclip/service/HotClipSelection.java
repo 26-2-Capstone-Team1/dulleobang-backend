@@ -24,6 +24,10 @@ class HotClipSelection {
     long startOffsetMs() {
       return startUs / 1_000;
     }
+
+    int frameCount() {
+      return fps * DURATION_MS / 1_000;
+    }
   }
 
   private record Candidate(
@@ -63,7 +67,7 @@ class HotClipSelection {
     var views = new HashSet<HotClipCoverage.View>();
     while (!candidates.isEmpty() && selected.size() < LIMIT) {
       var best = best(candidates, surface, views);
-      selected.add(new Window(best.startUs(), fps, resample(best.source(), fps)));
+      selected.add(new Window(best.startUs(), fps, best.source()));
       surface.addAll(best.surface());
       views.addAll(best.views());
       candidates.removeIf(item -> item.overlaps(best));
@@ -84,18 +88,6 @@ class HotClipSelection {
     if (end - start < MIN_DISTINCT_IMAGES || endUs - frames.get(end - 1).timestampUs() > MAX_GAP_US)
       return List.of();
     return frames.subList(start, end);
-  }
-
-  private static List<HotClipCapture.Frame> resample(List<HotClipCapture.Frame> source, int fps) {
-    int count = fps * DURATION_MS / 1_000;
-    var output = new ArrayList<HotClipCapture.Frame>(count);
-    long startUs = source.getFirst().timestampUs();
-    int current = 0;
-    for (int frame = 0; frame < count; frame++) {
-      current = atOrBefore(source, current, startUs + frame * 1_000_000L / fps);
-      output.add(source.get(current));
-    }
-    return output;
   }
 
   private static int atOrBefore(List<HotClipCapture.Frame> source, int index, long timestamp) {
