@@ -38,6 +38,8 @@ public class CaptureManifestNormalizer {
     var alignment = CaptureAlignment.compute(meta, poses, structure, rawRoom);
     double[] world = alignment.world(), roomWorld = alignment.roomWorld();
     var manifest = document(meta, world, roomWorld);
+    var videoFps = CaptureVideoFormat.configuredFps(meta);
+    if (room && videoFps != null) manifest.put("videoFps", videoFps);
     frames.populate(archive, manifest, meta, poses, world, room);
     archive.add(
         "camera.json",

@@ -70,7 +70,7 @@ public class HotClipProcessor {
       var videos = new ArrayList<HotClipPublisher.Rendered>();
       for (var clip : clips) {
         var video = encoder.encode(clip, directory, videos.size());
-        videos.add(new HotClipPublisher.Rendered(video, clip.startOffsetMs()));
+        videos.add(new HotClipPublisher.Rendered(video, clip.startOffsetMs(), clip.fps()));
       }
       publisher.publish(claim, videos);
     } finally {

@@ -9000,6 +9000,12 @@
         "type": "object",
         "description": "카메라 JSON 파일의 내용. 백엔드가 complete 시 파싱 검증. cameraToWorld는 열 우선 4x4, m 단위, RH Y-up, 카메라 -Z 정면 +Y 위. RoomPlan 원본 좌표가 이 cameraToWorld와 다르면 원본→월드 열 우선 강체변환 roomPlanToWorld 제공. 변환된 구조 파일은 월드 좌표로 제공하며 이 행렬을 중복 적용하지 않음.",
         "properties": {
+          "videoFps": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 120,
+            "description": "Configured camera video frame rate. Optional for captures without recorded video settings."
+          },
           "schemaVersion": {
             "type": "string",
             "enum": [
@@ -17065,7 +17071,8 @@
           },
           "fps": {
             "type": "integer",
-            "const": 24
+            "minimum": 1,
+            "maximum": 120
           }
         }
       },

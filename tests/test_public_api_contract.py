@@ -83,6 +83,13 @@ class PublicApiContractTest(unittest.TestCase):
         self.assertEqual(response["clips"]["maxItems"], 3)
         self.assertIn("PROCESSING", response["status"]["enum"])
         fields = schemas["ListingHotClip"]["properties"]
-        self.assertEqual(fields["fps"]["const"], 24)
+        self.assertEqual(fields["fps"]["type"], "integer")
+        self.assertNotIn("const", fields["fps"])
+        for filename in ("mobile-openapi.json", "v1/openapi.json"):
+            manifest = read_contract(filename)["components"]["schemas"]["CameraManifest"]
+            capture_rate = manifest["properties"]["videoFps"]
+            self.assertEqual(capture_rate["minimum"], fields["fps"]["minimum"])
+            self.assertEqual(capture_rate["maximum"], fields["fps"]["maximum"])
+            self.assertNotIn("videoFps", manifest["required"])
         self.assertEqual(fields["durationMs"]["const"], 3000)
         self.assertEqual(fields["videoUri"]["format"], "uri")

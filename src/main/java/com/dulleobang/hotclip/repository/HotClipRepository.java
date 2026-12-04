@@ -12,7 +12,7 @@ import org.springframework.stereotype.Repository;
 public class HotClipRepository {
   public record Claim(UUID listingId, UUID captureId, int attempt) {}
 
-  public record Row(UUID captureId, String status, UUID fileId, long startOffsetMs) {}
+  public record Row(UUID captureId, String status, UUID fileId, long startOffsetMs, int fps) {}
 
   private final JdbcTemplate jdbc;
 
@@ -98,19 +98,21 @@ public class HotClipRepository {
         job.attempt());
   }
 
-  public void add(UUID listing, int rank, UUID file, long startOffsetMs) {
+  public void add(UUID listing, int rank, UUID file, long startOffsetMs, int fps) {
     jdbc.update(
-        "INSERT INTO listing_hot_clips(listing_id,rank,file_id,start_offset_ms) VALUES(?,?,?,?)",
+        "INSERT INTO listing_hot_clips(listing_id,rank,file_id,start_offset_ms,fps)"
+            + " VALUES(?,?,?,?,?)",
         listing,
         rank,
         file,
-        startOffsetMs);
+        startOffsetMs,
+        fps);
   }
 
   public List<Row> read(UUID listing) {
     return jdbc.query(
         """
-        SELECT j.capture_id,j.status,c.file_id,c.start_offset_ms
+        SELECT j.capture_id,j.status,c.file_id,c.start_offset_ms,c.fps
         FROM listing_hot_clip_jobs j LEFT JOIN listing_hot_clips c USING(listing_id)
         WHERE j.listing_id=? ORDER BY c.rank
         """,
@@ -119,7 +121,8 @@ public class HotClipRepository {
                 rs.getObject(1, UUID.class),
                 rs.getString(2),
                 rs.getObject(3, UUID.class),
-                rs.getLong(4)),
+                rs.getLong(4),
+                rs.getInt(5)),
         listing);
   }
 }

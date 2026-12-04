@@ -1,5 +1,6 @@
 package com.dulleobang.hotclip.service;
 
+import com.dulleobang.capture.validation.CaptureVideoFormat;
 import com.dulleobang.common.json.StrictJson;
 import com.dulleobang.infrastructure.storage.AssetStorage;
 import com.dulleobang.upload.domain.AssetFile;
@@ -15,6 +16,8 @@ import org.springframework.stereotype.Component;
 
 @Component
 class HotClipCapture {
+  record Input(List<Frame> frames, Integer videoFps) {}
+
   record Frame(
       long timestampUs,
       Path image,
@@ -33,18 +36,20 @@ class HotClipCapture {
     this.storage = storage;
   }
 
-  List<Frame> read(UUID session) {
+  Input read(UUID session) {
     var files = uploads.files(session).stream().filter(f -> f.verified() && f.stored()).toList();
     var manifest = files.stream().filter(f -> f.role().equals("CAMERA_MANIFEST")).findFirst();
-    if (manifest.isEmpty()) return List.of();
+    if (manifest.isEmpty()) return new Input(List.of(), null);
     var file = manifest.get();
     var byClient = files.stream().collect(Collectors.toMap(f -> f.clientId().toString(), f -> f));
-    var frames = StrictJson.parse(storage.read(file.sha256(), file.byteSize())).path("frames");
-    return StreamSupport.stream(frames.spliterator(), false)
-        .filter(row -> row.path("trackingState").asText().equals("NORMAL"))
-        .map(row -> frame(row, byClient))
-        .filter(frame -> frame.image() != null)
-        .toList();
+    var document = StrictJson.parse(storage.read(file.sha256(), file.byteSize()));
+    var frames =
+        StreamSupport.stream(document.path("frames").spliterator(), false)
+            .filter(row -> row.path("trackingState").asText().equals("NORMAL"))
+            .map(row -> frame(row, byClient))
+            .filter(frame -> frame.image() != null)
+            .toList();
+    return new Input(frames, CaptureVideoFormat.configuredFps(document));
   }
 
   private Frame frame(JsonNode row, Map<String, AssetFile> files) {

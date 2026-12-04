@@ -57,6 +57,6 @@ public class HotClipQueryService {
         (String) asset.get("urlExpiresAt"),
         row.startOffsetMs(),
         HotClipSelection.DURATION_MS,
-        HotClipSelection.FPS);
+        row.fps());
   }
 }

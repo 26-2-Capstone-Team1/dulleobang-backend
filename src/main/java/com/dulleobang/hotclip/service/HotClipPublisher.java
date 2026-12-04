@@ -17,7 +17,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 @Service
 class HotClipPublisher {
-  record Rendered(Path path, long startOffsetMs) {}
+  record Rendered(Path path, long startOffsetMs, int fps) {}
 
   private final ListingRepository listings;
   private final HotClipRepository clips;
@@ -45,7 +45,7 @@ class HotClipPublisher {
     for (int rank = 0; rank < videos.size(); rank++) {
       var video = videos.get(rank);
       var file = save(listing.owner(), claim.listingId(), rank, video.path());
-      clips.add(claim.listingId(), rank, file, video.startOffsetMs());
+      clips.add(claim.listingId(), rank, file, video.startOffsetMs(), video.fps());
     }
     clips.finish(claim, "READY", clock.instant());
   }
