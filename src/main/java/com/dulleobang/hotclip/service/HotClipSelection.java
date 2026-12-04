@@ -65,8 +65,9 @@ class HotClipSelection {
     var selected = new ArrayList<Window>();
     var surface = new HashSet<HotClipCoverage.Voxel>();
     var views = new HashSet<HotClipCoverage.View>();
-    while (!candidates.isEmpty() && selected.size() < LIMIT) {
-      var best = best(candidates, surface, views);
+    int count = disjointCount(candidates, null, LIMIT);
+    while (selected.size() < count) {
+      var best = best(candidates, surface, views, count - selected.size() - 1);
       selected.add(new Window(best.startUs(), fps, best.source()));
       surface.addAll(best.surface());
       views.addAll(best.views());
@@ -116,17 +117,32 @@ class HotClipSelection {
   private static Candidate best(
       List<Candidate> candidates,
       Set<HotClipCoverage.Voxel> surface,
-      Set<HotClipCoverage.View> views) {
+      Set<HotClipCoverage.View> views,
+      int remaining) {
+    // Every window has the same duration; the earliest one can always start a full selection.
     Candidate best = candidates.getFirst();
     Score bestScore = score(best, surface, views);
     for (var item : candidates.subList(1, candidates.size())) {
       var score = score(item, surface, views);
-      if (score.compareTo(bestScore) > 0) {
+      if (score.compareTo(bestScore) > 0
+          && disjointCount(candidates, item, remaining) == remaining) {
         best = item;
         bestScore = score;
       }
     }
     return best;
+  }
+
+  private static int disjointCount(List<Candidate> candidates, Candidate excluded, int limit) {
+    if (limit == 0) return 0;
+    long nextStartUs = Long.MIN_VALUE;
+    int count = 0;
+    for (var item : candidates) {
+      if (item.startUs() < nextStartUs || (excluded != null && item.overlaps(excluded))) continue;
+      nextStartUs = item.startUs() + DURATION_US;
+      if (++count == limit) break;
+    }
+    return count;
   }
 
   private static Score score(
