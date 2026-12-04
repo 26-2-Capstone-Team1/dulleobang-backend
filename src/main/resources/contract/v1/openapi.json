@@ -9012,7 +9012,8 @@
               "application/json",
               "model/gltf-binary",
               "application/octet-stream",
-              "application/zip"
+              "application/zip",
+              "video/mp4"
             ],
             "description": ""
           },
@@ -9040,7 +9041,8 @@
               "CONFIDENCE_PNG_U8_V1",
               "ROOMPLAN_JSON",
               "ROOMPLAN_STRUCTURE_V1",
-              "CAPTURE_ZIP_V1"
+              "CAPTURE_ZIP_V1",
+              "MP4_H264"
             ],
             "description": ""
           },

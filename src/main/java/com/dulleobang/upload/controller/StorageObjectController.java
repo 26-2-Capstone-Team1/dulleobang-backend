@@ -37,9 +37,13 @@ public class StorageObjectController {
       @PathVariable UUID id, @RequestParam(defaultValue = "") String token) {
     var file = storage.authorize(id, token, "GET", false);
     var path = storage.download(id, token);
+    String disposition =
+        file.purpose().equals("HOT_CLIP")
+            ? ContentDisposition.inline().filename(file.name()).build().toString()
+            : "attachment; filename=" + id;
     return ResponseEntity.ok()
         .contentType(MediaType.parseMediaType(file.contentType()))
-        .header("Content-Disposition", "attachment; filename=" + id)
+        .header(HttpHeaders.CONTENT_DISPOSITION, disposition)
         .body(new FileSystemResource(path));
   }
 }

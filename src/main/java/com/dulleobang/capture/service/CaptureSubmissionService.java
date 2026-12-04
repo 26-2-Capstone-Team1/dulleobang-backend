@@ -6,11 +6,13 @@ import com.dulleobang.common.exception.ApiException;
 import com.dulleobang.common.idempotency.*;
 import com.dulleobang.common.idempotency.service.IdempotencyService;
 import com.dulleobang.common.json.StrictJson;
+import com.dulleobang.hotclip.repository.HotClipRepository;
 import com.dulleobang.job.service.JobCommandService;
 import com.dulleobang.upload.repository.UploadRepository;
 import com.dulleobang.upload.service.*;
 import java.time.Clock;
 import java.util.*;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
 @Service
@@ -22,6 +24,8 @@ public class CaptureSubmissionService {
   private final JobCommandService jobs;
   private final IdempotencyService idempotency;
   private final Clock clock;
+  private final HotClipRepository hotClips;
+  private final boolean hotClipsEnabled;
 
   public CaptureSubmissionService(
       CaptureRepository captures,
@@ -30,7 +34,9 @@ public class CaptureSubmissionService {
       UploadAccessService access,
       JobCommandService jobs,
       IdempotencyService idempotency,
-      Clock clock) {
+      Clock clock,
+      HotClipRepository hotClips,
+      @Value("${dulleobang.hotclips.enabled:false}") boolean hotClipsEnabled) {
     this.captures = captures;
     this.uploads = uploads;
     this.sessions = sessions;
@@ -38,6 +44,8 @@ public class CaptureSubmissionService {
     this.jobs = jobs;
     this.idempotency = idempotency;
     this.clock = clock;
+    this.hotClips = hotClips;
+    this.hotClipsEnabled = hotClipsEnabled;
   }
 
   public StoredResponse submit(
@@ -79,6 +87,8 @@ public class CaptureSubmissionService {
             null);
     captures.latest(capture, job.id());
     uploads.status(sessionId, "CONSUMED");
+    if (hotClipsEnabled && type.equals("LISTING"))
+      hotClips.enqueue(target, capture, clock.instant());
     return new StoredResponse(
         202,
         StrictJson.stringify(

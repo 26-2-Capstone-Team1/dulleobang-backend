@@ -28,3 +28,6 @@ dulleobang:
   sam3d:
     enabled: ${SAM3D_ENABLED:false}
     url: ${SAM3D_URL:http://127.0.0.1:18766}
+  hotclips:
+    enabled: ${HOTCLIP_ENABLED:false}
+    ffmpeg: ${HOTCLIP_FFMPEG:ffmpeg}

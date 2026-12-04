@@ -73,3 +73,16 @@ class PublicApiContractTest(unittest.TestCase):
             set(paths["/api/users/me/agent-profile"]["post"]["requestBody"]["content"]),
             {"multipart/form-data", "application/json"},
         )
+
+    def test_hot_clips_use_a_separate_signed_video_contract(self):
+        spec = read_contract("mobile-openapi.json")
+        operation = spec["paths"]["/api/listings/{listingId}/hot-clips"]["get"]
+        self.assertEqual(operation["security"], [{"bearerAuth": []}])
+        schemas = spec["components"]["schemas"]
+        response = schemas["HotClipOverview"]["properties"]
+        self.assertEqual(response["clips"]["maxItems"], 3)
+        self.assertIn("PROCESSING", response["status"]["enum"])
+        fields = schemas["ListingHotClip"]["properties"]
+        self.assertEqual(fields["fps"]["const"], 24)
+        self.assertEqual(fields["durationMs"]["const"], 3000)
+        self.assertEqual(fields["videoUri"]["format"], "uri")

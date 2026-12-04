@@ -1275,6 +1275,46 @@
         }
       }
     },
+    "/api/listings/{listingId}/hot-clips": {
+      "get": {
+        "operationId": "getListingHotClips",
+        "summary": "매물 핫클립과 현재 3D 공간의 준비 여부 조회",
+        "parameters": [
+          {
+            "name": "listingId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "핫클립 상태와 재생 순서",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HotClipOverview"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "인증 필요"
+          },
+          "404": {
+            "description": "존재하지 않거나 접근할 수 없는 매물"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
     "/api/listings/{listingId}/space": {
       "get": {
         "operationId": "getSpace",
@@ -6228,7 +6268,8 @@
               "application/json",
               "model/gltf-binary",
               "application/octet-stream",
-              "application/zip"
+              "application/zip",
+              "video/mp4"
             ],
             "description": ""
           },
@@ -6256,7 +6297,8 @@
               "CONFIDENCE_PNG_U8_V1",
               "ROOMPLAN_JSON",
               "ROOMPLAN_STRUCTURE_V1",
-              "CAPTURE_ZIP_V1"
+              "CAPTURE_ZIP_V1",
+              "MP4_H264"
             ],
             "description": ""
           },
@@ -16950,6 +16992,82 @@
             "maintenanceFee": 7
           }
         ]
+      },
+      "HotClipOverview": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "status",
+          "spaceReady",
+          "captureId",
+          "clips"
+        ],
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "NOT_AVAILABLE",
+              "PROCESSING",
+              "READY",
+              "FAILED"
+            ]
+          },
+          "spaceReady": {
+            "type": "boolean"
+          },
+          "captureId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "clips": {
+            "type": "array",
+            "maxItems": 3,
+            "items": {
+              "$ref": "#/components/schemas/ListingHotClip"
+            }
+          }
+        }
+      },
+      "ListingHotClip": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "clipId",
+          "videoUri",
+          "urlExpiresAt",
+          "startOffsetMs",
+          "durationMs",
+          "fps"
+        ],
+        "properties": {
+          "clipId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "videoUri": {
+            "type": "string",
+            "format": "uri"
+          },
+          "urlExpiresAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "startOffsetMs": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "durationMs": {
+            "type": "integer",
+            "const": 3000
+          },
+          "fps": {
+            "type": "integer",
+            "const": 24
+          }
+        }
       },
       "ObjectImportRequest": {
         "type": "object",

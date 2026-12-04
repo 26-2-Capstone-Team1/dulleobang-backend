@@ -63,6 +63,51 @@ Windows에서는 `gradlew.bat bootJar --no-daemon`을 실행합니다. 생성된
 
 > `GET /api/listings/{id}/space` 응답에는 거울이 있는 경우 `mirrors` 배열을 포함합니다. 각 거울의 `center`, `normal`, `u`, `v`는 방 메시와 같은 ARKit Y-up 좌표계의 벡터이고, `width`와 `height`는 미터입니다. 방 결과의 `meshSource.mirrors`를 응답에 사용합니다. 워커는 앱용 `space.json`에 포함된 `mirrors` 또는 거기에 명시된 상대 경로 `mirrorUri`에서 이 값을 읽습니다.
 
+## 매물 핫클립
+
+방 촬영 제출이 성공하면 Spring Boot에서 3D 복원과 별도로 핫클립 작업을 시작합니다. 촬영의 카메라 pose와 LiDAR 깊이·신뢰도를 사용해 샘플링한 픽셀을 월드 좌표로 역투영합니다. 새로 보여 주는 20 cm 공간 셀이 많은 3초 구간부터 최대 3개를 선택합니다. 깊이가 없으면 카메라 위치와 방향의 다양성을 사용합니다. 촬영 프레임 간격이 너무 벌어지거나 3초 구간을 만들 수 없으면 클립 개수가 줄어듭니다.
+
+핫클립은 서버에서 생성하는 무음 H.264 MP4입니다. 1280×720, 24fps, 정확히 72프레임이고 스캔 원본의 촬영 시간을 유지하도록 필요한 프레임을 반복합니다. GPU VM 없이 생성됩니다. 기능을 활성화한 뒤 제출한 방 촬영부터 생성됩니다. 재촬영 제출 후에는 새 클립이 준비될 때까지 갤러리에 매물 사진을 표시합니다.
+
+### 백엔드 실행 설정
+
+Spring Boot 실행 환경에 FFmpeg와 `libx264` 인코더를 준비하고 `HOTCLIP_ENABLED=true`를 설정합니다. 실행 파일이 서비스의 PATH에 없으면 `HOTCLIP_FFMPEG`에 절대 경로를 지정합니다. Flyway V13 마이그레이션은 Spring Boot가 기동하면서 적용합니다. 기존 `BASE_URL`을 운영 HTTPS 주소로 유지합니다.
+
+### iOS 앱 연동 지시문
+
+1. `Endpoints.swift`의 `ListingAPI`에 `GET /api/listings/{listingId}/hot-clips`를 추가해 주세요. `APIClient`에 넘기는 상대 경로는 `listings/{listingId}/hot-clips`입니다. 조회 권한은 매물 상세와 같습니다. 촬영 ZIP 업로드는 기존 `POST /api/listings/{id}/captures`를 사용합니다.
+2. `ListingDetailView`의 `PhotoCarousel`을 3D·동영상·사진 페이지를 담는 갤러리로 확장해 주세요. `clips`는 서버 순서 그대로 사용합니다. 화면 구성은 아래 표를 따릅니다. 3D 페이지는 기존 `open3D`로 열고 새로 준비됐을 때도 현재 보고 있는 클립은 유지해 주세요.
+3. 상세 로드 및 방 촬영 업로드 후 핫클립 상태를 받아 주세요. 기존 `load()`의 `JobAPI.wait`와 병렬로 조회하면 3D 복원 중에도 클립을 표시할 수 있습니다. `PROCESSING`인 동안 화면이 보이면 5초 간격으로 갱신해 주세요. 클립이 먼저 준비되면 바로 표시하고, 3D가 완성되면 같은 갤러리를 다시 갱신해 주세요. 기존 3D 작업 조회에 실패한 경우 진행 중인 매물에 한해 핫클립 응답의 `spaceReady`를 함께 확인해 주세요. 화면 이탈 시 갱신을 중단해 주세요.
+4. `AVPlayer`에 `videoUri`를 그대로 넘겨 주세요. MP4 주소에 API 기본 주소나 Bearer 토큰을 덧붙일 필요는 없으며, 바이트 범위 요청을 지원합니다. 활성 클립만 재생하고 스와이프, 화면 이탈, 앱 백그라운드 전환 시 일시정지해 주세요. `urlExpiresAt`이 지났거나 만료로 재생이 실패하면 목록을 다시 한 번 받아 같은 `clipId`의 주소로 재시도해 주세요.
+5. `MockBackend`와 화면 테스트로 클립 준비 전 사진 표시, 3D 복원 중 클립 재생, 복원 뒤 3D 첫 페이지와 뒤쪽 클립 스와이프, 링크 만료 후 재조회, 클립 생성 실패나 구버전 서버의 404에서 사진 표시를 확인해 주세요.
+
+| `spaceReady` | `clips` | 상세 갤러리 순서 |
+|---|---|---|
+| `false` | 있음 | 핫클립 |
+| `true` | 있음 | 3D → 핫클립 |
+| `false` | 비어 있음 | 매물 사진 |
+| `true` | 비어 있음 | 3D → 매물 사진 |
+
+`status`는 `NOT_AVAILABLE`(아직 결과 없음 또는 쓸 만한 구간 없음), `PROCESSING`, `READY`, `FAILED` 중 하나입니다. `captureId`는 최신 핫클립 작업의 촬영 ID이며 작업이 없으면 `null`입니다. `startOffsetMs`는 원본 촬영 시작 기준이며 클립은 항상 처음부터 재생합니다.
+
+```json
+{
+  "status": "READY",
+  "spaceReady": false,
+  "captureId": "00000000-0000-4000-8000-000000000001",
+  "clips": [
+    {
+      "clipId": "00000000-0000-4000-8000-000000000002",
+      "videoUri": "https://example.test/storage/00000000-0000-4000-8000-000000000002?token=...",
+      "urlExpiresAt": "2026-12-04T12:30:00Z",
+      "startOffsetMs": 4500,
+      "durationMs": 3000,
+      "fps": 24
+    }
+  ]
+}
+```
+
 ## 매물의 개인 가구 가져오기
 
 `POST /api/furniture/object-imports`에 `Idempotency-Key`와 아래 JSON을 보냅니다. 성공하면 `204 No Content`를 반환합니다.

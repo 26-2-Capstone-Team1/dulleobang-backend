@@ -187,6 +187,8 @@ public class UploadRepository {
         jdbc.queryForObject(
             "SELECT EXISTS(SELECT 1 FROM listing_photos p JOIN listings l ON"
                 + " l.listing_id=p.listing_id WHERE p.file_id=? AND l.status='PUBLISHED' AND"
+                + " l.deleted_at IS NULL) OR EXISTS(SELECT 1 FROM listing_hot_clips c JOIN listings l ON"
+                + " l.listing_id=c.listing_id WHERE c.file_id=? AND l.status='PUBLISHED' AND"
                 + " l.deleted_at IS NULL) OR EXISTS(SELECT 1 FROM spaces s JOIN listings l ON"
                 + " l.listing_id=s.listing_id WHERE l.status='PUBLISHED' AND l.deleted_at IS NULL"
                 + " AND (?::text IN"
@@ -197,6 +199,7 @@ public class UploadRepository {
                 + " jsonb_array_elements(COALESCE(s.bundle->'meshSource'->'objectAssets','[]'::jsonb))"
                 + " m WHERE m->'asset'->>'fileId'=?::text)))",
             Boolean.class,
+            id,
             id,
             id.toString(),
             id.toString()));
