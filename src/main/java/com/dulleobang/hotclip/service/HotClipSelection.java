@@ -1,9 +1,7 @@
 package com.dulleobang.hotclip.service;
 
-import com.dulleobang.capture.validation.CaptureVideoFormat;
 import java.io.IOException;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -15,6 +13,8 @@ import org.springframework.stereotype.Component;
 class HotClipSelection {
   static final int DURATION_MS = 3_000;
   static final int LIMIT = 3;
+  private static final int STANDARD_FPS = 30;
+  private static final int HIGH_FPS = 60;
   private static final long DURATION_US = DURATION_MS * 1_000L;
   private static final long MAX_GAP_US = 1_250_000;
   private static final int MIN_DISTINCT_IMAGES = 4;
@@ -51,6 +51,7 @@ class HotClipSelection {
 
   List<Window> select(HotClipCapture.Input input) throws IOException {
     var frames = input.frames();
+    int fps = input.videoFps() != null && input.videoFps() >= HIGH_FPS ? HIGH_FPS : STANDARD_FPS;
     var coverage = new HashMap<Long, Set<HotClipCoverage.Voxel>>();
     List<Candidate> candidates = new ArrayList<>();
     for (int start = 0; start < frames.size(); start++) {
@@ -62,7 +63,6 @@ class HotClipSelection {
     var views = new HashSet<HotClipCoverage.View>();
     while (!candidates.isEmpty() && selected.size() < LIMIT) {
       var best = best(candidates, surface, views);
-      int fps = input.videoFps() == null ? estimateFps(best.source()) : input.videoFps();
       selected.add(new Window(best.startUs(), fps, resample(best.source(), fps)));
       surface.addAll(best.surface());
       views.addAll(best.views());
@@ -84,16 +84,6 @@ class HotClipSelection {
     if (end - start < MIN_DISTINCT_IMAGES || endUs - frames.get(end - 1).timestampUs() > MAX_GAP_US)
       return List.of();
     return frames.subList(start, end);
-  }
-
-  private static int estimateFps(List<HotClipCapture.Frame> source) {
-    var gaps = new long[source.size() - 1];
-    for (int i = 0; i < gaps.length; i++) {
-      gaps[i] = source.get(i + 1).timestampUs() - source.get(i).timestampUs();
-    }
-    Arrays.sort(gaps);
-    double median = (gaps[(gaps.length - 1) / 2] + gaps[gaps.length / 2]) / 2.0;
-    return (int) Math.clamp(Math.round(1_000_000.0 / median), 1, CaptureVideoFormat.MAX_FPS);
   }
 
   private static List<HotClipCapture.Frame> resample(List<HotClipCapture.Frame> source, int fps) {

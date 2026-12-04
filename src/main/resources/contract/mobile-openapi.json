@@ -17072,7 +17072,8 @@
           "fps": {
             "type": "integer",
             "minimum": 1,
-            "maximum": 120
+            "maximum": 120,
+            "description": "Actual encoded frame rate. Newly generated clips use 30 or 60 fps."
           }
         }
       },
