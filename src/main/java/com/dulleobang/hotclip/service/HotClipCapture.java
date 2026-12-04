@@ -1,14 +1,11 @@
 package com.dulleobang.hotclip.service;
 
-import com.dulleobang.capture.domain.CaptureRecord;
 import com.dulleobang.capture.validation.CaptureVideoFormat;
 import com.dulleobang.common.json.StrictJson;
-import com.dulleobang.infrastructure.capture.CaptureMovieReader;
 import com.dulleobang.infrastructure.storage.AssetStorage;
 import com.dulleobang.upload.domain.AssetFile;
 import com.dulleobang.upload.repository.UploadRepository;
 import com.fasterxml.jackson.databind.JsonNode;
-import java.io.IOException;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
@@ -53,17 +50,6 @@ class HotClipCapture {
             .filter(frame -> frame.image() != null)
             .toList();
     return new Input(frames, CaptureVideoFormat.configuredFps(document));
-  }
-
-  CaptureMovieReader.Movie movie(CaptureRecord capture, Path directory) throws IOException {
-    if (capture.archive() == null) return null;
-    var archive = uploads.asset(capture.archive(), false).orElse(null);
-    if (archive == null
-        || !archive.stored()
-        || !archive.verified()
-        || !archive.purpose().equals("CAPTURE_ARCHIVE")
-        || !archive.targetId().equals(capture.targetId())) return null;
-    return CaptureMovieReader.extract(storage.path(archive.sha256()), directory);
   }
 
   private Frame frame(JsonNode row, Map<String, AssetFile> files) {
